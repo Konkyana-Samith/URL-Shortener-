@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="View click analytics, expiry status, and usage stats for all shortened URLs." />
+  <title>Analytics — Snip URL Shortener</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+  <!-- Navigation -->
+  <nav class="nav">
+    <a href="/" class="nav__logo">
+      <div class="nav__logo-icon">✂</div>
+      Snip
+    </a>
+    <div class="nav__links">
+      <a href="/" class="nav__link">Shorten</a>
+      <a href="/analytics" class="nav__link nav__link--active">Analytics</a>
+    </div>
+  </nav>
+
+  <div class="container--wide">
+
+    <!-- Page Header -->
+    <div class="page-header">
+      <h1 class="page-header__title">Analytics</h1>
+      <p class="page-header__subtitle">All shortened links, click counts, and expiry status.</p>
+    </div>
+
+    <!--
+      Summary stat cards.
+      urls|length — Jinja2 filter, equivalent to len(urls) in Python.
+      urls|sum(attribute='clicks') — sums the 'clicks' attribute across all url objects.
+      We use a namespace trick to count active links since Jinja2 doesn't allow
+      variable reassignment inside loops directly.
+    -->
+    {% set ns = namespace(active=0, expired=0) %}
+    {% for url in urls %}
+      {% if url.expires_at and url.expires_at < now %}
+        {% set ns.expired = ns.expired + 1 %}
+      {% else %}
+        {% set ns.active = ns.active + 1 %}
+      {% endif %}
+    {% endfor %}
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-card__value">{{ urls | length }}</div>
+        <div class="stat-card__label">Total links</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card__value">{{ urls | sum(attribute='clicks') }}</div>
+        <div class="stat-card__label">Total clicks</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card__value">{{ ns.active }}</div>
+        <div class="stat-card__label">Active links</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card__value">{{ ns.expired }}</div>
+        <div class="stat-card__label">Expired links</div>
+      </div>
+    </div>
+
+    <!-- Links Table -->
+    <div class="table-wrapper">
+      <div class="table-title">All Links — most recent first</div>
+
+      {% if urls %}
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Short Code</th>
+              <th>Original URL</th>
+              <th>Clicks</th>
+              <th>Created</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for url in urls %}
+            <tr>
+
+              <!-- Short code — clickable link -->
+              <td class="td--code">
+                <a
+                  href="{{ request.base_url }}{{ url.short_code }}"
+                  target="_blank"
+                  rel="noopener"
+                  style="color: inherit; text-decoration: none;"
+                >
+                  {{ url.short_code }} ↗
+                </a>
+              </td>
+
+              <!-- Original URL — truncated with title tooltip for full URL -->
+              <td class="td--url" title="{{ url.original_url }}">
+                {{ url.original_url }}
+              </td>
+
+              <!-- Click count -->
+              <td class="td--clicks">{{ url.clicks }}</td>
+
+              <!-- Created date — strftime is Python's datetime format method,
+                   available in Jinja2 because we pass the ORM object directly -->
+              <td class="text-muted">{{ url.created_at.strftime('%d %b %Y') }}</td>
+
+              <!-- Status badge — computed in template since it's display logic -->
+              <td>
+                {% if url.expires_at %}
+                  {% if url.expires_at < now %}
+                    <span class="badge badge--expired">Expired</span>
+                  {% else %}
+                    <span class="badge badge--active" title="Expires {{ url.expires_at.strftime('%d %b %Y') }}">
+                      Active · {{ url.expires_at.strftime('%d %b') }}
+                    </span>
+                  {% endif %}
+                {% else %}
+                  <span class="badge badge--never">No expiry</span>
+                {% endif %}
+              </td>
+
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% else %}
+      <!-- Empty state when no links have been created yet -->
+      <div class="empty-state">
+        <div class="empty-state__icon">📭</div>
+        <p class="empty-state__text">
+          No links yet. <a href="/" style="color: var(--accent);">Create your first short link →</a>
+        </p>
+      </div>
+      {% endif %}
+
+    </div><!-- /table-wrapper -->
+
+  </div><!-- /container-wide -->
+
+  <footer class="footer">
+    Built with <a href="https://fastapi.tiangolo.com">FastAPI</a> &amp;
+    <a href="https://www.sqlalchemy.org">SQLAlchemy</a> ·
+    <a href="/">Shorten a link →</a>
+  </footer>
+
+</body>
+</html>

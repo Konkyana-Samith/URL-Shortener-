@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Shorten long URLs instantly. Free, fast, and simple URL shortener with click analytics and link expiry." />
+  <title>Snip — URL Shortener</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+  <!-- Navigation -->
+  <nav class="nav">
+    <a href="/" class="nav__logo">
+      <div class="nav__logo-icon">✂</div>
+      Snip
+    </a>
+    <div class="nav__links">
+      <a href="/" class="nav__link nav__link--active">Shorten</a>
+      <a href="/analytics" class="nav__link">Analytics</a>
+    </div>
+  </nav>
+
+  <div class="container">
+
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hero__badge">✦ Fast &amp; Simple</div>
+      <h1 class="hero__title">Short links, <span>big impact</span></h1>
+      <p class="hero__subtitle">
+        Paste a long URL below and get a clean, shareable short link in seconds.
+      </p>
+    </section>
+
+    <!-- Error Alert -->
+    {% if error %}
+    <div class="alert alert--error" role="alert">
+      ⚠ {{ error }}
+    </div>
+    {% endif %}
+
+    <!-- Shorten Form Card -->
+    <div class="card">
+      <!--
+        action="/shorten" method="post" — standard HTML form submission.
+        FastAPI receives this as application/x-www-form-urlencoded.
+        No JavaScript needed.
+      -->
+      <form action="/shorten" method="post">
+
+        <div class="form-group">
+          <label class="form-label" for="original_url">Long URL</label>
+          <input
+            class="form-input"
+            type="url"
+            id="original_url"
+            name="original_url"
+            placeholder="https://example.com/very/long/url/that/needs/shortening"
+            required
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="custom_alias">
+              Custom Alias <span>(optional)</span>
+            </label>
+            <input
+              class="form-input"
+              type="text"
+              id="custom_alias"
+              name="custom_alias"
+              placeholder="my-blog-post"
+              autocomplete="off"
+              maxlength="50"
+            />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="expires_in_days">
+              Expires In <span>(days, optional)</span>
+            </label>
+            <input
+              class="form-input"
+              type="number"
+              id="expires_in_days"
+              name="expires_in_days"
+              placeholder="7"
+              min="1"
+              max="3650"
+            />
+          </div>
+        </div>
+
+        <button class="btn btn--primary" type="submit" id="shorten-btn">
+          ✂ &nbsp;Shorten URL
+        </button>
+
+      </form>
+
+      <!-- Result — shown only after a successful POST -->
+      {% if result %}
+      <hr class="divider" />
+      <div class="result">
+        <div class="result__label">✓ Link Created</div>
+        <div class="result__url">
+          <!--
+            request.base_url gives us the server's base URL (e.g. http://127.0.0.1:8000/).
+            We strip the trailing slash and append /short_code.
+            This way the link works regardless of what port the server runs on.
+          -->
+          <a
+            class="result__link"
+            href="{{ request.base_url }}{{ result.short_code }}"
+            target="_blank"
+            rel="noopener"
+            id="result-link"
+          >
+            {{ request.base_url }}{{ result.short_code }}
+          </a>
+          <a
+            class="btn btn--outline"
+            href="{{ request.base_url }}{{ result.short_code }}"
+            target="_blank"
+            rel="noopener"
+          >
+            Open ↗
+          </a>
+        </div>
+        <div class="result__meta">
+          <span>🔗 {{ result.original_url[:60] }}{% if result.original_url|length > 60 %}…{% endif %}</span>
+          {% if result.expires_at %}
+          <span>⏱ Expires: {{ result.expires_at.strftime('%d %b %Y') }}</span>
+          {% else %}
+          <span>♾ Never expires</span>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Feature Highlights -->
+    <div class="stats-grid mt-2">
+      <div class="stat-card">
+        <div class="stat-card__value">62⁶</div>
+        <div class="stat-card__label">Possible short codes</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card__value">302</div>
+        <div class="stat-card__label">Redirect type used</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card__value">SQLite</div>
+        <div class="stat-card__label">Zero-config database</div>
+      </div>
+    </div>
+
+  </div><!-- /container -->
+
+  <footer class="footer">
+    Built with <a href="https://fastapi.tiangolo.com">FastAPI</a> &amp;
+    <a href="https://www.sqlalchemy.org">SQLAlchemy</a> ·
+    <a href="/analytics">View Analytics →</a>
+  </footer>
+
+</body>
+</html>

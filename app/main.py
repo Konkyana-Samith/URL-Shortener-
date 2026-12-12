@@ -12,6 +12,7 @@ Interview talking points embedded as comments below.
 """
 
 from datetime import datetime, timedelta
+from pathlib import Path
 
 from fastapi import FastAPI, Depends, HTTPException, Request, Form
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -31,13 +32,20 @@ models.Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="URL Shortener", version="1.0.0")
 
+BASE_DIR = Path(__file__).resolve().parent.parent
+
 # Mount the static/ directory so CSS (and any future assets) are served.
 # After this, /static/style.css maps to static/style.css on disk.
-app.mount("/static", StaticFiles(directory="static"), name="static")
+app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 
 # Jinja2Templates points FastAPI to the templates/ folder.
 # templates.TemplateResponse("index.html", {...}) renders that file with context.
-templates = Jinja2Templates(directory="templates")
+templates = Jinja2Templates(directory=BASE_DIR / "templates")
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
 
 
 # ─────────────────────────────────────────────

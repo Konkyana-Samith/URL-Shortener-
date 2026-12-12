@@ -15,13 +15,19 @@ Interview talking point:
    I'd switch to PostgreSQL, changing only the connection string here."
 """
 
+import os
+
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
 
 # SQLite URL format: sqlite:///relative/path/to/file.db
 # The three slashes mean "relative path from current working directory".
 # For an absolute path you'd use four slashes: sqlite:////absolute/path/...
-DATABASE_URL = "sqlite:///./url_shortener.db"
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./url_shortener.db")
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+psycopg://", 1)
+elif DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg://", 1)
 
 # check_same_thread=False is required for SQLite when used with FastAPI.
 # By default SQLite only allows the thread that created the connection to use it.
@@ -29,7 +35,8 @@ DATABASE_URL = "sqlite:///./url_shortener.db"
 # This is safe because SQLAlchemy manages its own connection-per-session logic.
 engine = create_engine(
     DATABASE_URL,
-    connect_args={"check_same_thread": False},
+    connect_args={"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {},
+    pool_pre_ping=True,
 )
 
 # SessionLocal is a factory. Each call to SessionLocal() gives us a fresh
